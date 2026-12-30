@@ -1,0 +1,67 @@
+[build-system]
+requires = ["hatchling>=1.25.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "sqlsmith"
+version = "0.1.0"
+description = "Verifiable multi-table Text-to-SQL specialist: post-training, quantization, vLLM serving, and Pareto benchmarking."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = [
+    "sqlglot>=25.0.0",
+    "pyyaml>=6.0.2",
+    "pydantic>=2.9.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3.0",
+    "pytest-cov>=5.0.0",
+    "ruff>=0.7.0",
+]
+data = [
+    "datasets>=3.0.0",
+    "huggingface-hub>=0.26.0",
+    "pandas>=2.2.0",
+    "pyarrow>=17.0.0",
+    "tqdm>=4.66.0",
+]
+eval = [
+    "openai>=1.55.0",
+    "python-dotenv>=1.0.1",
+    "tiktoken>=0.8.0",
+    "matplotlib>=3.9.0",
+    "numpy>=2.0.0",
+]
+api = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.32.0",
+    "httpx>=0.27.0",
+]
+ui = [
+    "streamlit>=1.40.0",
+    "httpx>=0.27.0",
+    "pandas>=2.2.0",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/sqlsmith"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q --strict-markers"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+ignore = ["E501"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"

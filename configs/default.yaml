@@ -1,0 +1,67 @@
+project:
+  name: sqlsmith
+  seed: 42
+
+model:
+  base_model: Qwen/Qwen2.5-Coder-7B-Instruct
+  max_seq_length: 4096
+
+sandbox:
+  dialect: sqlite
+  timeout_seconds: 5.0
+  max_rows: 1000
+  allow_explain: false
+
+comparator:
+  mode: bird_set          # bird_set | bag
+  float_tol: 1.0e-6
+  check_order_if_gold_orders: false
+  strip_strings: false
+
+data:
+  benchmark: bird
+  val_db_ratio: 0.15      # strict db_id-disjoint split from BIRD train
+  sample_rows_per_table: 3
+  include_evidence: true
+
+training:
+  # Default profile tuned for Kaggle T4 x2 (no native bf16!)
+  hardware_profile: kaggle_t4
+  use_fp16: true
+  use_bf16: false
+  load_in_4bit: true
+  bnb_4bit_quant_type: nf4
+  bnb_4bit_use_double_quant: true
+  lora:
+    r: 16
+    alpha: 32
+    dropout: 0.05
+    target_modules:
+      - q_proj
+      - k_proj
+      - v_proj
+      - o_proj
+      - gate_proj
+      - up_proj
+      - down_proj
+  sft:
+    epochs: 2
+    learning_rate: 2.0e-4
+    per_device_train_batch_size: 1
+    gradient_accumulation_steps: 16
+    warmup_ratio: 0.05
+    lr_scheduler_type: cosine
+    completion_only_loss: true
+  dpo:
+    epochs: 1
+    learning_rate: 2.0e-5
+    beta: 0.1
+    per_device_train_batch_size: 1
+    gradient_accumulation_steps: 16
+
+teacher:
+  base_url_env: TEACHER_API_BASE_URL
+  api_key_env: TEACHER_API_KEY
+  model_env: TEACHER_MODEL
+  temperature: 0.0
+  max_tokens: 512

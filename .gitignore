@@ -1,0 +1,33 @@
+# Python & virtualenvs
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Data, databases & model checkpoints
+data/raw/
+data/processed/
+*.sqlite
+*.sqlite3
+*.db
+checkpoints/
+outputs/
+wandb/
+mlruns/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
