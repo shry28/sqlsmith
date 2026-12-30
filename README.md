@@ -8,7 +8,7 @@ Verifiable multi-table Text-to-SQL specialist: **QLoRA SFT → DPO/GRPO** on **`
 - [x] **Phase 1:** BIRD dev download (1,534 rows, 11 DBs), `db_id`-disjoint splitter & leakage audit, cache-friendly schema formatter, token profiler, error taxonomy, resumable eval runner + full 200-row `gemini-3.5-flash-lite` baseline (`60.0%` EX, `99.5%` valid SQL, `p95 = 12.8s`)
 - [x] **Phase 2:** Verified dataset curation (`birdsql/bird23-train-filtered` audited: `5,631` train / `970` val / `1,534` dev, `0` DB & question overlap), FK-preserving schema pruning, hard-negative DPO pair builder, and Kaggle `T4 x2` notebook (`notebooks/kaggle_phase2_baseline_and_rollouts.ipynb`)
 - [x] **Phase 3:** Completion-only QLoRA SFT (`train_sft.py`), hard-negative DPO (`train_dpo.py`, `ref_model=None`), execution-verified GRPO (`train_grpo.py`), `merge_lora.py`, `eval_adapter.py`, ablation charts (`compare_ablations.py`), and Kaggle `T4 x2` notebook (`notebooks/kaggle_phase3_train_eval.ipynb`)
-- [ ] **Phase 4:** Quantization (`BF16` vs `AWQ`/`FP8`), `vLLM` prefix caching & concurrency Pareto benchmarks
+- [x] **Phase 4:** Domain-calibrated quantization (`quantize_model.py`: AWQ/FP8), `vLLM` presets + prefix caching (`vllm_config.py`), Modal scale-to-zero app (`modal_app.py`), async SSE load tester (`load_test_vllm.py`), break-even QPS economics (`economics.py`), and Pareto plotter (`plot_pareto.py`)
 - [ ] **Phase 5:** Modal scale-to-zero deploy, FastAPI gateway, Streamlit side-by-side demo UI
 - [ ] **Phase 6:** Portfolio write-up, demo GIF, and interview notes
 
