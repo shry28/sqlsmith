@@ -83,7 +83,12 @@ def main() -> None:
     )
 
     compute_dtype = torch.bfloat16 if cfg.use_bf16 else torch.float16
-    report_to = "wandb" if os.environ.get("WANDB_API_KEY") else "none"
+    local_rank = int(os.environ.get("LOCAL_RANK", "0"))
+    world_size = int(os.environ.get("WORLD_SIZE", "1"))
+    is_main = local_rank == 0
+    if world_size > 1:
+        torch.cuda.set_device(local_rank)
+    report_to = "wandb" if os.environ.get("WANDB_API_KEY") and is_main else "none"
 
     tokenizer = AutoTokenizer.from_pretrained(model_name)
     if tokenizer.pad_token is None:
@@ -98,16 +103,21 @@ def main() -> None:
         step = len(val_tok) / args.max_eval_samples
         val_tok = [val_tok[int(i * step)] for i in range(args.max_eval_samples)]
 
-    print(
-        f"SFT tokenized train: kept={train_stats.kept}, dropped_len={train_stats.dropped_over_length}, "
-        f"supervised={train_stats.supervised_tokens:,}/{train_stats.total_tokens:,} "
-        f"({train_stats.supervised_ratio_pct:.2f}%)"
-    )
-    print(
-        f"SFT tokenized val:   kept={val_stats.kept} (using {len(val_tok)} for fast eval_loss), "
-        f"dropped_len={val_stats.dropped_over_length}, "
-        f"supervised={val_stats.supervised_ratio_pct:.2f}%"
-    )
+    if is_main:
+        print(
+            f"SFT DDP world_size={world_size} | grad_accum={grad_accum} | "
+            f"effective_batch={world_size * cfg.sft.per_device_train_batch_size * grad_accum}"
+        )
+        print(
+            f"SFT tokenized train: kept={train_stats.kept}, dropped_len={train_stats.dropped_over_length}, "
+            f"supervised={train_stats.supervised_tokens:,}/{train_stats.total_tokens:,} "
+            f"({train_stats.supervised_ratio_pct:.2f}%)"
+        )
+        print(
+            f"SFT tokenized val:   kept={val_stats.kept} (using {len(val_tok)} for fast eval_loss), "
+            f"dropped_len={val_stats.dropped_over_length}, "
+            f"supervised={val_stats.supervised_ratio_pct:.2f}%"
+        )
 
     bnb_config = BitsAndBytesConfig(
         load_in_4bit=cfg.load_in_4bit,
@@ -118,8 +128,9 @@ def main() -> None:
     model = AutoModelForCausalLM.from_pretrained(
         model_name,
         quantization_config=bnb_config,
-        device_map={"": 0},
+        device_map={"": local_rank},
         dtype=compute_dtype,
+        attn_implementation="sdpa",
     )
     model.config.use_cache = False
     model = prepare_model_for_kbit_training(
@@ -182,6 +193,10 @@ def main() -> None:
         ta_kwargs["group_by_length"] = True
     if "max_grad_norm" in ta_params:
         ta_kwargs["max_grad_norm"] = 1.0
+    if "ddp_find_unused_parameters" in ta_params and world_size > 1:
+        ta_kwargs["ddp_find_unused_parameters"] = False
+    if "save_only_model" in ta_params:
+        ta_kwargs["save_only_model"] = True
 
     from types import SimpleNamespace
 
@@ -249,36 +264,44 @@ def main() -> None:
     eval_metrics = trainer.evaluate()
 
     adapter_dir = args.output_dir / "adapter"
-    model.save_pretrained(adapter_dir)
-    tokenizer.save_pretrained(adapter_dir)
+    if trainer.is_world_process_zero():
+        unwrapped_final = (
+            trainer.accelerator.unwrap_model(model)
+            if hasattr(trainer, "accelerator")
+            else (model.module if hasattr(model, "module") else model)
+        )
+        unwrapped_final.save_pretrained(adapter_dir)
+        tokenizer.save_pretrained(adapter_dir)
 
-    summary = {
-        "stage": "sft",
-        "base_model": model_name,
-        "lora_r": lora_r,
-        "lora_alpha": lora_alpha,
-        "learning_rate": lr,
-        "epochs": epochs,
-        "max_seq_length": max_seq_len,
-        "hardware_profile": cfg.hardware_profile,
-        "train_tokens": {
-            "kept": train_stats.kept,
-            "dropped_over_length": train_stats.dropped_over_length,
-            "supervised_ratio_pct": round(train_stats.supervised_ratio_pct, 2),
-        },
-        "val_tokens": {
-            "kept": val_stats.kept,
-            "dropped_over_length": val_stats.dropped_over_length,
-            "supervised_ratio_pct": round(val_stats.supervised_ratio_pct, 2),
-        },
-        "train_metrics": dict(train_result.metrics),
-        "eval_metrics": dict(eval_metrics),
-        "adapter_dir": str(adapter_dir),
-    }
-    (args.output_dir / "sft_metrics.json").write_text(
-        json.dumps(summary, indent=2), encoding="utf-8"
-    )
-    print(f"DONE SFT adapter -> {adapter_dir} | eval_loss={eval_metrics.get('eval_loss')}")
+        summary = {
+            "stage": "sft",
+            "base_model": model_name,
+            "lora_r": lora_r,
+            "lora_alpha": lora_alpha,
+            "learning_rate": lr,
+            "epochs": epochs,
+            "max_steps": args.max_steps,
+            "world_size": world_size,
+            "max_seq_length": max_seq_len,
+            "hardware_profile": cfg.hardware_profile,
+            "train_tokens": {
+                "kept": train_stats.kept,
+                "dropped_over_length": train_stats.dropped_over_length,
+                "supervised_ratio_pct": round(train_stats.supervised_ratio_pct, 2),
+            },
+            "val_tokens": {
+                "kept": val_stats.kept,
+                "dropped_over_length": val_stats.dropped_over_length,
+                "supervised_ratio_pct": round(val_stats.supervised_ratio_pct, 2),
+            },
+            "train_metrics": dict(train_result.metrics),
+            "eval_metrics": dict(eval_metrics),
+            "adapter_dir": str(adapter_dir),
+        }
+        (args.output_dir / "sft_metrics.json").write_text(
+            json.dumps(summary, indent=2), encoding="utf-8"
+        )
+        print(f"DONE SFT adapter -> {adapter_dir} | eval_loss={eval_metrics.get('eval_loss')}")
 
 
 if __name__ == "__main__":
