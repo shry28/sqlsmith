@@ -5,7 +5,7 @@ Verifiable multi-table Text-to-SQL specialist: **QLoRA SFT → DPO/GRPO** on **`
 ## Status
 
 - [x] **Phase 0:** Repo scaffold, CI, read-only SQLite execution sandbox (`sqlglot` AST guard + hard timeout), canonical execution comparator, unit tests
-- [ ] **Phase 1:** BIRD download, strict `db_id`-disjoint splits, baselines (Gemini Free Tier + base 7B), error taxonomy
+- [x] **Phase 1:** BIRD dev download (1,534 rows, 11 DBs), `db_id`-disjoint splitter & leakage audit, cache-friendly schema formatter, token profiler, error taxonomy, resumable OpenAI-compatible eval runner + smoke baseline
 - [ ] **Phase 2:** Verified dataset curation & on-policy rejection-sampled preference pairs
 - [ ] **Phase 3:** Kaggle `T4 x2` (`fp16` QLoRA) SFT → DPO (and optional GRPO) + ablations
 - [ ] **Phase 4:** Quantization (`BF16` vs `AWQ`/`FP8`), `vLLM` prefix caching & concurrency Pareto benchmarks

@@ -4,7 +4,9 @@ project:
 
 model:
   base_model: Qwen/Qwen2.5-Coder-7B-Instruct
-  max_seq_length: 4096
+  # BIRD dev token profile (tiktoken:cl100k_base): p50=2664, p95=5225, max=5321.
+  # 6144 avoids silently truncating european_football_2 (5321 tokens).
+  max_seq_length: 6144
 
 sandbox:
   dialect: sqlite
