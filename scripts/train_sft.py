@@ -139,7 +139,7 @@ def main() -> None:
         "gradient_accumulation_steps": grad_accum,
         "learning_rate": lr,
         "lr_scheduler_type": cfg.sft.lr_scheduler_type,
-        "warmup_ratio": cfg.sft.warmup_ratio,
+        ("warmup_ratio" if "warmup_ratio" in ta_params else "warmup_steps"): cfg.sft.warmup_ratio,
         "fp16": cfg.use_fp16,
         "bf16": cfg.use_bf16,
         "optim": "paged_adamw_8bit",
