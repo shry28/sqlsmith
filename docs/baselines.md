@@ -5,6 +5,33 @@
 | Run | Scorable | EX (%) | Valid SQL (%) | p50 Latency (ms) | p95 Latency (ms) | Tokens (In/Out) | Actual USD/1k | Ref Paid USD/1k |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | `gemini-3.5-flash-lite-strict` | 200 | 60.0% | 99.5% | 1641 | 12794 | 589,639 / 13,830 | $0.000 | $0.484 |
+| `qwen2.5-coder-7b-base-strict` | 197 | 53.3% | 88.3% | 8228 | 21813 | 550,095 / 11,719 | $0.000 | $0.448 |
+
+> **Headline Phase 1→2 gap:** Open-weights **`Qwen2.5-Coder-7B-Instruct` zero-shot (`53.3%`)** trails **`gemini-3.5-flash-lite` (`60.0%`)** by only **6.7 pp** — and **`schema_link_error` (`8.5%`, 17/200) vs. Gemini's `0.0%`** accounts for more than the entire gap!
+
+## `qwen2.5-coder-7b-base-strict` Breakdown *(Kaggle T4, 4-bit NF4 + `fp16`)*
+
+**By Difficulty:**
+
+| Difficulty | Correct / Total | EX (%) |
+| :--- | ---: | ---: |
+| challenging | 6 / 18 | 33.3% |
+| moderate | 28 / 59 | 47.5% |
+| simple | 71 / 120 | 59.2% |
+
+**Error Taxonomy:**
+
+| Category | Count | Share (%) |
+| :--- | ---: | ---: |
+| `ok` | 105 | 52.5% |
+| `wrong_result_join_or_agg` | 52 | 26.0% |
+| `schema_link_error` | 17 | 8.5% |
+| `empty_result` | 10 | 5.0% |
+| `column_count_mismatch` | 7 | 3.5% |
+| `gold_failed` | 3 | 1.5% |
+| `syntax_error` | 3 | 1.5% |
+| `timeout` | 2 | 1.0% |
+| `runtime_error` | 1 | 0.5% |
 
 ## `gemini-3.5-flash-lite-strict` Breakdown
 

@@ -13,7 +13,11 @@
 | `val` (`val_ratio=0.15`, `seed=42`) | `970` | `10` | `0` | `0` |
 | `dev` *(untouched test)* | `1,534` | `11` | `0` | `0` |
 
-> **Note:** Exact verified counts after SQLite execution filtering (`dropped_execution_failed`, `prune_stage_counts`, and `dpo_pairs.summary.json`) are generated automatically inside Kaggle into `dataset_card.json` when running [`notebooks/kaggle_phase2_baseline_and_rollouts.ipynb`](../notebooks/kaggle_phase2_baseline_and_rollouts.ipynb).
+> **Verified Kaggle Phase 2 Run (`dataset_card.json`):**
+> - **Train:** `5,587 / 5,629` execution-verified (**99.3%**, `42` dropped timeouts, `0` dropped over budget). Pruning saved `1,004` wide-schema rows without truncating DDL: `full=4,583`, `sample_1=254`, `ddl_only=367`, `fk_table_pruned=383`.
+> - **Val:** `963 / 970` execution-verified (**99.3%**, `7` dropped timeouts, `100%` `full`).
+> - **DPO pairs (`dpo_pairs.jsonl`, from 200 train prompts × `k=4` rollouts):** **`174` pairs** — **`116` hard negatives (`66.7%`)**, **`99` on-policy chosen (`56.9%`)**, `75` gold fallback (`90` prompts skipped with 0 negatives, `0` gold failures).
+>   - Rejected breakdown: `wrong_result_join_or_agg: 80`, `schema_link_error: 55`, `empty_result: 23`, `column_count_mismatch: 12`, `timeout: 2`, `result_truncated: 1`, `columns_swapped: 1`.
 
 ## Design Decisions Driven by Phase 1 Findings
 1. **Graceful FK-preserving schema pruning (`src/sqlsmith/data/pruning.py`):**
