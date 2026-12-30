@@ -1,0 +1,13 @@
+.venv/
+.git/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+data/
+outputs/
+checkpoints/
+wandb/
+mlruns/
+.env
+docs/diagrams/
