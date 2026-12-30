@@ -62,6 +62,7 @@ def sample_db(tmp_path: Path) -> Path:
             "```\nWITH c AS (SELECT 1 AS x) SELECT x FROM c\n```",
             "WITH c AS (SELECT 1 AS x) SELECT x FROM c",
         ),
+        ("```sql\nsql\nSELECT name FROM users\n```", "SELECT name FROM users"),
         ("   \n\t  ", ""),
     ],
 )

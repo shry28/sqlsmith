@@ -25,6 +25,7 @@ def main() -> None:
         "--min-interval", type=float, default=4.2, help="Seconds between API calls."
     )
     parser.add_argument("--max-tokens", type=int, default=1024)
+    parser.add_argument("--max-rows", type=int, default=50_000)
     parser.add_argument("--timeout", type=float, default=60.0)
     parser.add_argument("--max-retries", type=int, default=4)
     parser.add_argument("--no-strict-format", action="store_true")
@@ -67,6 +68,7 @@ def main() -> None:
         strict_format=not args.no_strict_format,
         include_evidence=not args.no_evidence,
         include_descriptions=args.include_descriptions,
+        max_rows=args.max_rows,
         input_price_per_1m=args.input_price,
         output_price_per_1m=args.output_price,
         resume=not args.no_resume,

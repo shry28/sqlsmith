@@ -152,7 +152,14 @@ def extract_sql(raw: str) -> str:
 
     sql_fence = _SQL_FENCE_RE.search(text)
     if sql_fence:
-        return sql_fence.group(1).strip()
+        candidate = sql_fence.group(1).strip()
+        return re.sub(
+            r"^(?:sqlite|sql)\s+(?=(?:select\b|with\b|\())",
+            "",
+            candidate,
+            count=1,
+            flags=re.IGNORECASE,
+        )
 
     generic_fence = _GENERIC_FENCE_RE.search(text)
     if generic_fence:
