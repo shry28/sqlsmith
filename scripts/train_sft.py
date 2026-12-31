@@ -198,8 +198,6 @@ def main() -> None:
     if "save_only_model" in ta_params:
         ta_kwargs["save_only_model"] = True
 
-    from types import SimpleNamespace
-
     import torch.nn.functional as F
 
     class CompletionOnlyTrainer(Trainer):
@@ -250,7 +248,8 @@ def main() -> None:
                 targets.reshape(-1),
                 ignore_index=-100,
             )
-            return (loss, SimpleNamespace(logits=logits)) if return_outputs else loss
+            # Trainer.prediction_step slices outputs[1:] when return_outputs=True.
+            return (loss, (loss, logits)) if return_outputs else loss
 
     trainer = CompletionOnlyTrainer(
         model=model,
@@ -302,6 +301,9 @@ def main() -> None:
             json.dumps(summary, indent=2), encoding="utf-8"
         )
         print(f"DONE SFT adapter -> {adapter_dir} | eval_loss={eval_metrics.get('eval_loss')}")
+
+    if torch.distributed.is_available() and torch.distributed.is_initialized():
+        torch.distributed.destroy_process_group()
 
 
 if __name__ == "__main__":
