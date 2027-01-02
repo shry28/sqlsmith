@@ -27,13 +27,13 @@ class TokenProfile:
 
 
 def make_default_token_counter() -> tuple[str, Callable[[str], int]]:
-    """Return a fast approximate token counter using tiktoken (cl100k_base) if installed."""
+    """Return a fast approximate token counter using tiktoken (cl100k_base) if available."""
     try:
         import tiktoken
 
         enc = tiktoken.get_encoding("cl100k_base")
         return "tiktoken:cl100k_base", lambda text: len(enc.encode(text, disallowed_special=()))
-    except ImportError:
+    except Exception:
         return "approx:chars_div_4", lambda text: max(1, (len(text) + 3) // 4)
 
 
